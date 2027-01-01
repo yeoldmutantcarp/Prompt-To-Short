@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "scripts/apply-storyboard-fallback.cjs"
+      - "scripts/apply-quality-upgrade.cjs"
       - "scripts/repair-scene-json.cjs"
       - "scripts/test-scene-json.cjs"
 
@@ -23,6 +24,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Apply animation and audio quality upgrades
+        run: |
+          node --check scripts/apply-quality-upgrade.cjs
+          node scripts/apply-quality-upgrade.cjs
       - name: Repair malformed AI scene JSON
         run: node scripts/repair-scene-json.cjs
       - name: Test JSON repair against broken AI output
