@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const file = 'index.html';
-let html = fs.readFileSync(file, 'utf8');
+let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 function replaceOnce(before, after, label) {
   if (html.includes(after)) return;
   const at = html.indexOf(before);
