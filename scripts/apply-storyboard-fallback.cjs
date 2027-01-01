@@ -1,3 +1,4 @@
+// v2: ensure incomplete AI storyboards never block scene creation.
 const fs = require('node:fs');
 const file = 'index.html';
 let html = fs.readFileSync(file, 'utf8');
