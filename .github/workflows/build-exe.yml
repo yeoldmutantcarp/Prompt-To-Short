@@ -9,6 +9,7 @@ on:
       - 'electron-main.cjs'
       - 'package.json'
       - '.github/workflows/build-exe.yml'
+      - 'scripts/**'
 
 permissions:
   contents: write
