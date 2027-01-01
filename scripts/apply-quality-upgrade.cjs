@@ -29,7 +29,8 @@ function validateInlineScripts() {
     const isModule = attrs.includes('type="module"') || attrs.includes("type='module'");
     const isJson = attrs.includes('type="application/json"') || attrs.includes("type='application/json'");
     if (!isModule && !isJson && js.trim()) {
-      new vm.Script(js, { filename: 'index-inline-' + checkedScripts + '.js' });
+      try { new vm.Script(js, { filename: 'index-inline-' + checkedScripts + '.js' }); }
+      catch (error) { throw new Error('Inline script ' + checkedScripts + ' failed to parse: ' + error.stack); }
       checkedScripts++;
     }
     scanAt = close + 9;
