@@ -29,6 +29,7 @@ jobs:
           node scripts/apply-cinematic-upgrade.cjs
           node scripts/optimize-render.cjs
           node scripts/repair-scene-json.cjs
+          node scripts/test-scene-json.cjs
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
