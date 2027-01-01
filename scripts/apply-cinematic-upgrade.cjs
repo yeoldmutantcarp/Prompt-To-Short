@@ -8,10 +8,10 @@ function replaceOnce(before, after, label) {
   html = html.slice(0, at) + after + html.slice(at + before.length);
 }
 replaceOnce(
-  '<textarea id="p" rows="2">How to fold a piece of paper in half</textarea>\n<button id="go">',
-  '<textarea id="p" rows="2">How to fold a piece of paper in half</textarea>\n<label for="duration">Video length</label><select id="duration"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select>\n<button id="go">',
+  '<textarea id="p" rows="2">How to fold a piece of paper in half</textarea>',
+  '<textarea id="p" rows="2">How to fold a piece of paper in half</textarea><label for="duration">Video length</label><select id="duration"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select>',
   'duration selector'
-);
+)
 replaceOnce('const shots = raw.shots.slice(0, 7).map((s, i) => {','const shots = raw.shots.slice(0, 12).map((s, i) => {','allow up to 12 shots');
 replaceOnce(
   'return {shape:p.shape,size,color,from:vec(p.from,[0,0,0.12]),to:vec(p.to,p.from && Array.isArray(p.from) ? p.from : [0,0,0.12])};',
