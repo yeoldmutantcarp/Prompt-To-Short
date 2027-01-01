@@ -1,3 +1,4 @@
+// v3: pair the local scene fallback with the hardened JSON parser.
 // v2: ensure incomplete AI storyboards never block scene creation.
 const fs = require('node:fs');
 const file = 'index.html';
