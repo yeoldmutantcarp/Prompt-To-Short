@@ -11,7 +11,7 @@ on:
       - '.github/workflows/build-exe.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -32,7 +32,7 @@ jobs:
       - name: Build installer and portable EXE
         run: npm run dist
 
-      - name: Upload Windows builds
+      - name: Upload Windows builds as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: Prompt-To-Short-Windows
@@ -42,3 +42,20 @@ jobs:
             dist/latest.yml
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish EXEs to the permanent GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $tag = "v1.0.0"
+          gh release view $tag --repo $env:GH_REPO 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "Prompt To Short 1.0.0" --notes "Windows installer and portable build of Prompt To Short." --repo $env:GH_REPO
+            if ($LASTEXITCODE -ne 0) { throw "Could not create the GitHub Release." }
+          }
+          $assets = Get-ChildItem -Path "dist" -Filter "*.exe" | ForEach-Object { $_.FullName }
+          if (-not $assets) { throw "No EXE files were produced." }
+          gh release upload $tag $assets --clobber --repo $env:GH_REPO
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload the EXE files to the GitHub Release." }
