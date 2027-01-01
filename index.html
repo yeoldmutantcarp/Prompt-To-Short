@@ -84445,9 +84445,9 @@ window.hfPlanScene = async function(prompt, onStatus) {
   ];
   const readGenerated = (result) => {
     let generated = result?.[0]?.generated_text;
-    if (Array.isArray(generated)) generated = generated.map(x => x.content || '').join('\\\n');
+    if (Array.isArray(generated)) generated = generated.map(x => x.content || '').join('\n');
     if (typeof generated !== 'string') generated = String(generated || '');
-    const matches = [...generated.matchAll(/\\\{\\\s*"shots"\\\s*:/g)];
+    const matches = [...generated.matchAll(/\{\s*"shots"\s*:/g)];
     if (matches.length) generated = generated.slice(matches[matches.length - 1].index);
     return generated;
   };
