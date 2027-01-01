@@ -39,6 +39,11 @@ function validateInlineScripts() {
   return checkedScripts;
 }
 if (html.includes('propMeshSets') && html.includes('musicBus')) {
+  const duplicateRender = 'gl.render(world,cam)}gl.render(world,cam)}';
+  if (html.includes(duplicateRender)) {
+    html = html.replace(duplicateRender, 'gl.render(world,cam)}');
+    fs.writeFileSync(file, html, 'utf8');
+  }
   const count = validateInlineScripts();
   console.log('Animation and audio quality upgrades already present; validated ' + count + ' inline scripts.');
   process.exit(0);
@@ -115,7 +120,7 @@ if (!html.includes('let pieces=confettiSets.get(s)')) {
   replaceRange(
     'if(s.party)for(let i=1;i<=160;i++){',
     'gl.render(world,cam)}',
-    "if(s.party){let pieces=confettiSets.get(s);if(!pieces){const colours=['#ff465a','#ffc41e','#28c878','#3296ff','#be5af0'];pieces=Array.from({length:160},(_,i)=>{const o=add(CF,mat(colours[i%5]),dyn);o.castShadow=false;o.receiveShadow=false;return o});confettiSets.set(s,pieces)}for(let i=1;i<=160;i++){const r=n=>rnd(i*n),d=(1-Math.exp(-3.4*u*4))/3.4,e=i%2?1:-1,v=[-e*(.1+r(2)*1.3),r(3)*1.1-.65,1.2+r(4)*2],p0=[e*.36,.12+r(5)*.34,.1],vt=[0,0,-.24],o=pieces[i-1];o.visible=true;o.position.set(...p0.map((x,j)=>x+vt[j]*u*4+(v[j]-vt[j])*d));o.rotation.set(u*22+i,u*15+i,i)}}\ngl.render(world,cam)}",
+    "if(s.party){let pieces=confettiSets.get(s);if(!pieces){const colours=['#ff465a','#ffc41e','#28c878','#3296ff','#be5af0'];pieces=Array.from({length:160},(_,i)=>{const o=add(CF,mat(colours[i%5]),dyn);o.castShadow=false;o.receiveShadow=false;return o});confettiSets.set(s,pieces)}for(let i=1;i<=160;i++){const r=n=>rnd(i*n),d=(1-Math.exp(-3.4*u*4))/3.4,e=i%2?1:-1,v=[-e*(.1+r(2)*1.3),r(3)*1.1-.65,1.2+r(4)*2],p0=[e*.36,.12+r(5)*.34,.1],vt=[0,0,-.24],o=pieces[i-1];o.visible=true;o.position.set(...p0.map((x,j)=>x+vt[j]*u*4+(v[j]-vt[j])*d));o.rotation.set(u*22+i,u*15+i,i)}}",
     'reusable confetti particles'
   );
 }
