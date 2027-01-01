@@ -49,6 +49,7 @@ const replacement = String.raw`window.hfPlanScene = async function(prompt, onSta
   throw new Error('The AI could not produce a complete storyboard after two attempts. Try a shorter, more specific idea. ' + (lastError?.message || ''));
 };`;
 
-html = html.slice(0, start) + replacement + html.slice(end);
+const fixedReplacement = replacement.replaceAll(String.fromCharCode(92) + String.fromCharCode(96), String.fromCharCode(96));
+html = html.slice(0, start) + fixedReplacement + html.slice(end);
 fs.writeFileSync(file, html, 'utf8');
 console.log('Updated the browser AI planner with a larger output budget and one automatic retry.');
