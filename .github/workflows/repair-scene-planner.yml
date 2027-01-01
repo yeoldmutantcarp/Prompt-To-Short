@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "scripts/apply-storyboard-fallback.cjs"
+      - "scripts/repair-scene-json.cjs"
 
 permissions:
   contents: write
@@ -21,6 +22,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Repair malformed AI scene JSON
+        run: node scripts/repair-scene-json.cjs
       - name: Patch storyboard fallback
         run: node scripts/apply-storyboard-fallback.cjs
       - name: Commit repaired app
