@@ -65,11 +65,25 @@ replaceOnce(
   'longer storyboard token budget'
 );
 replaceOnce(
-  "const c=CAM[s.cam]||CAM.front,pov=['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u);\ncam.position.set(lerp(c[3],c[0],z),lerp(c[4],c[1],z),lerp(c[5],c[2],z));cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2);cam.updateProjectionMatrix();",
-  "const c=CAM[s.cam]||CAM.front,pov=!cinematic&&['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u),drift=Math.sin(u*Math.PI*2)*.025;\ncam.position.set(lerp(c[3],c[0],z)+drift,lerp(c[4],c[1],z)+Math.cos(u*Math.PI)*.018,lerp(c[5],c[2],z)+Math.sin(u*Math.PI)*.012);cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2-.035*Math.sin(Math.PI*u));cam.updateProjectionMatrix();\nworld.background=lin(cinematic?'#10182b':'#c99c74');studioFloor.visible=studioPlatform.visible=cinematic;legacyRoom.visible=legacyTable.visible=!cinematic;",
-  'cinematic set and camera movement'
+  "const c=CAM[s.cam]||CAM.front,pov=['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u);",
+  "const c=CAM[s.cam]||CAM.front,pov=!cinematic&&['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u),drift=Math.sin(u*Math.PI*2)*.025;",
+  'cinematic camera mode'
 );
-replaceOnce('head.visible=torso.visible=!pov;','head.visible=torso.visible=!pov&&!cinematic;','hide character in cinematic scenes');
+replaceOnce(
+  'cam.position.set(lerp(c[3],c[0],z),lerp(c[4],c[1],z),lerp(c[5],c[2],z));',
+  'cam.position.set(lerp(c[3],c[0],z)+drift,lerp(c[4],c[1],z)+Math.cos(u*Math.PI)*.018,lerp(c[5],c[2],z)+Math.sin(u*Math.PI)*.012);',
+  'cinematic camera dolly'
+);
+replaceOnce(
+  'cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2);',
+  'cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2-.035*Math.sin(Math.PI*u));',
+  'cinematic lens movement'
+);
+replaceOnce(
+  'cam.updateProjectionMatrix();',
+  "cam.updateProjectionMatrix();world.background=lin(cinematic?'#10182b':'#c99c74');studioFloor.visible=studioPlatform.visible=cinematic;legacyRoom.visible=legacyTable.visible=!cinematic;",
+  'cinematic studio set visibility'
+);
 replaceOnce('head.visible=torso.visible=!pov;','head.visible=torso.visible=!pov&&!cinematic;','hide character in cinematic scenes');
 replaceOnce(
   "for(const p of(s.props||[]).slice(0,30)){const q=mix([p.from,p.to||p.from],sm(u)),v=p.size.map(Number),o=add(p.shape=='ball'?SG:p.shape=='rod'?CG:BG,mat(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e2483c'),dyn);o.position.set(...q);o.scale.set(...(p.shape=='box'?v:[v[0]/2,v[1]/2,p.shape=='ball'?v[2]/2:v[2]]))}",
