@@ -53,3 +53,5 @@ const fixedReplacement = replacement.replaceAll(String.fromCharCode(92) + String
 html = html.slice(0, start) + fixedReplacement + html.slice(end);
 fs.writeFileSync(file, html, 'utf8');
 console.log('Updated the browser AI planner with a larger output budget and one automatic retry.');
+
+// Rebuild the Windows app from the final repaired index.html.
