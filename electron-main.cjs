@@ -10,6 +10,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 680,
     title: 'Prompt To Short',
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
     backgroundColor: '#101018',
     autoHideMenuBar: true,
     webPreferences: {
