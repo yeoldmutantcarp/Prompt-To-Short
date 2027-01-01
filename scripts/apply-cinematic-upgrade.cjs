@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const file = 'index.html';
 let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+if (html.includes('propMeshSets') && html.includes('musicBus')) { console.log('Animation and audio quality upgrades are already present.'); process.exit(0); }
 function replaceOnce(before, after, label) {
   if (html.includes(after)) return;
   const at = html.indexOf(before);
