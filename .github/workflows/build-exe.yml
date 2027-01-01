@@ -27,6 +27,8 @@ jobs:
         run: |
           set -e
           node scripts/apply-cinematic-upgrade.cjs
+          node --check scripts/apply-quality-upgrade.cjs
+          node scripts/apply-quality-upgrade.cjs
           node scripts/optimize-render.cjs
           node scripts/repair-scene-json.cjs
           node scripts/test-scene-json.cjs
