@@ -84361,43 +84361,88 @@ let hfLoading = null;
 const allowedCameras = new Set(['front','hands','near','side','top','party','orbit','low','detail']);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : 0));
 function extractJson(text) {
-  // The small local model can append commentary or a second fragment after JSON.
-  // Scan balanced objects and accept the first valid scene object.
-  const t = String(text || '')
-    .replace(/<\\|im_end\\|>|<\\|endoftext\\|>/g, '')
-    .replace(/^\x60\x60\x60(?:json)?\\s*/i, '')
-    .replace(/\\s*\x60\x60\x60$/i, '')
+  const source = String(text || '')
+    .replace(/<\|im_end\|>|<\|endoftext\|>/g, '')
+    .replace(/^\x60\x60\x60(?:json)?\s*/i, '')
+    .replace(/\s*\x60\x60\x60$/i, '')
     .trim();
-  let lastError = null;
-  for (let start = 0; start < t.length; start++) {
-    if (t[start] !== '{') continue;
-    let depth = 0, inString = false, escaped = false;
-    for (let i = start; i < t.length; i++) {
-      const ch = t[i];
-      if (inString) {
+
+  function candidateAt(start) {
+    let depth = 0, quoted = false, escaped = false;
+    for (let i = start; i < source.length; i++) {
+      const ch = source[i];
+      if (quoted) {
         if (escaped) escaped = false;
-        else if (ch === '\\\\') escaped = true;
-        else if (ch === '"') inString = false;
-        continue;
-      }
-      if (ch === '"') inString = true;
-      else if (ch === '{') depth++;
-      else if (ch === '}') {
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') quoted = false;
+      } else if (ch === '"') quoted = true;
+      else if (ch === '{' || ch === '[') depth++;
+      else if (ch === '}' || ch === ']') {
         depth--;
-        if (depth === 0) {
-          try {
-            const value = JSON.parse(t.slice(start, i + 1));
-            if (value && Array.isArray(value.shots)) return value;
-          } catch (error) { lastError = error; }
-          break;
-        }
+        if (depth === 0) return source.slice(start, i + 1);
       }
     }
+    let tail = source.slice(start), stack = [], inString = false, slash = false;
+    for (const ch of tail) {
+      if (inString) {
+        if (slash) slash = false;
+        else if (ch === '\\') slash = true;
+        else if (ch === '"') inString = false;
+      } else if (ch === '"') inString = true;
+      else if (ch === '{' || ch === '[') stack.push(ch);
+      else if (ch === '}' || ch === ']') { if (stack.length) stack.pop(); }
+    }
+    if (inString) tail += '"';
+    while (stack.length) tail += stack.pop() === '{' ? '}' : ']';
+    return tail;
+  }
+
+  function repairJson(input) {
+    let candidate = input;
+    for (let pass = 0; pass < 32; pass++) {
+      try { return JSON.parse(candidate); }
+      catch (error) {
+        const message = String(error && error.message || '');
+        const match = message.match(/position\s+(\d+)/i);
+        const pos = match ? Number(match[1]) : -1;
+        if (pos < 0 || pos > candidate.length) throw error;
+        if (/Expected ',' or ']' after array element/i.test(message) ||
+            /Expected ',' or '}' after property value/i.test(message) ||
+            /Unexpected token [^,].*JSON at position/i.test(message) &&
+              /[\]\}0-9"]/.test(candidate[pos - 1] || '') &&
+              /["{\[0-9-]/.test(candidate[pos] || '')) {
+          candidate = candidate.slice(0, pos) + ',' + candidate.slice(pos);
+          continue;
+        }
+        if (/Expected property name or '}'/i.test(message)) {
+          const tail = candidate.slice(pos);
+          const key = tail.match(/^([A-Za-z_$][\w$]*)\s*:/);
+          if (key) {
+            candidate = candidate.slice(0, pos) + '"' + key[1] + '"' + tail.slice(key[1].length);
+            continue;
+          }
+        }
+        if (candidate[pos] === ',') {
+          const next = candidate.slice(pos + 1).match(/^\s*([}\]])/);
+          if (next) { candidate = candidate.slice(0, pos) + candidate.slice(pos + 1); continue; }
+        }
+        throw error;
+      }
+    }
+    throw new Error('Could not safely repair the AI scene JSON.');
+  }
+
+  let lastError = null;
+  for (let start = 0; start < source.length; start++) {
+    if (source[start] !== '{' || !/"shots"\s*:/.test(source.slice(start, start + 80))) continue;
+    try {
+      const value = repairJson(candidateAt(start));
+      if (value && Array.isArray(value.shots)) return value;
+    } catch (error) { lastError = error; }
   }
   const detail = lastError && lastError.message ? ' (' + lastError.message + ')' : '';
-  throw new Error('The AI response did not contain a complete valid scene JSON object' + detail + '. Please select Write new scene again.');
-}
-function validateScene(raw) {
+  throw new Error('The AI response could not be repaired into a complete scene JSON object' + detail + '.');
+}function validateScene(raw) {
   if (!raw || !Array.isArray(raw.shots) || raw.shots.length < 3) throw new Error('The AI returned too few shots. Please try again.');
   const shots = raw.shots.slice(0, 12).map((s, i) => {
     if (!s || typeof s.say !== 'string' || !s.say.trim()) throw new Error('The AI scene plan is missing narration for shot ' + (i + 1) + '.');
