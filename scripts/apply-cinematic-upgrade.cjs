@@ -65,14 +65,14 @@ replaceOnce(
   'longer storyboard token budget'
 );
 replaceOnce(
-  "const c=CAM[s.cam]||CAM.front,pov=['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u);\ncam.position.set(lerp(c[3],c[0],z),lerp(c[4],c[1],z),lerp(c[5],c[2],z));cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2);cam.updateProjectionMatrix();",
-  "const c=CAM[s.cam]||CAM.front,pov=['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u),drift=Math.sin(u*Math.PI*2)*.025;\ncam.position.set(lerp(c[3],c[0],z)+drift,lerp(c[4],c[1],z)+Math.cos(u*Math.PI)*.018,lerp(c[5],c[2],z)+Math.sin(u*Math.PI)*.012);cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2-.035*Math.sin(Math.PI*u));cam.updateProjectionMatrix();",
-  'cinematic camera drift'
+  "const c=CAM[s.cam]||CAM.front,pov=['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u),drift=Math.sin(u*Math.PI*2)*.025;\ncam.position.set(lerp(c[3],c[0],z)+drift,lerp(c[4],c[1],z)+Math.cos(u*Math.PI)*.018,lerp(c[5],c[2],z)+Math.sin(u*Math.PI)*.012);cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2-.035*Math.sin(Math.PI*u));cam.updateProjectionMatrix();\nsun.position.set(pov?.35:-.45,pov?.2:-.5,.85);head.visible=torso.visible=!pov;",
+  "const c=CAM[s.cam]||CAM.front,pov=!cinematic&&['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u),drift=Math.sin(u*Math.PI*2)*.025;\ncam.position.set(lerp(c[3],c[0],z)+drift,lerp(c[4],c[1],z)+Math.cos(u*Math.PI)*.018,lerp(c[5],c[2],z)+Math.sin(u*Math.PI)*.012);cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2-.035*Math.sin(Math.PI*u));cam.updateProjectionMatrix();\nworld.background=lin(cinematic?'#10182b':'#c99c74');studioFloor.visible=studioPlatform.visible=cinematic;legacyRoom.visible=legacyTable.visible=!cinematic;head.visible=torso.visible=!pov&&!cinematic;",
+  'cinematic set and camera movement'
 );
 replaceOnce(
-  "for(const p of(s.props||[]).slice(0,30)){const q=mix([p.from,p.to||p.from],sm(u)),v=p.size.map(Number),o=add(p.shape=='ball'?SG:p.shape=='rod'?CG:BG,mat(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e2483c'),dyn);o.position.set(...q);o.scale.set(...(p.shape=='box'?v:[v[0]/2,v[1]/2,p.shape=='ball'?v[2]/2:v[2]]))}",
   "for(const [pi,p] of(s.props||[]).slice(0,30).entries()){const e=sm(u),q=mix([p.from,p.to||p.from],e),v=p.size.map(Number),o=add(p.shape=='ball'?SG:p.shape=='rod'?CG:BG,mat(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e2483c'),dyn),rot=mix([p.rotation||[0,0,0],p.rotateTo||p.rotation||[0,0,0]],e),bob=Math.sin(u*Math.PI*2+pi*1.7)*.006;o.position.set(q[0],q[1],q[2]+bob);o.rotation.set(...rot);const pop=1+.055*Math.sin(Math.PI*u);o.scale.set(...(p.shape=='box'?v.map(x=>x*pop):[v[0]/2*pop,v[1]/2*pop,(p.shape=='ball'?v[2]/2:v[2])*pop]))}",
-  'prop choreography'
+  "for(const [pi,p] of(s.props||[]).slice(0,16).entries()){const e=sm(u),q=mix([p.from,p.to||p.from],e),v=p.size.map(Number),geo=p.shape=='ball'?new THREE.SphereGeometry(.5,32,24):p.shape=='rod'||p.shape=='cylinder'?new THREE.CylinderGeometry(.5,.5,1,32):p.shape=='cone'?new THREE.ConeGeometry(.5,1,32):p.shape=='torus'?new THREE.TorusGeometry(.36,.12,16,40):new THREE.BoxGeometry(1,1,1);if(p.shape=='rod'||p.shape=='cylinder'||p.shape=='cone')geo.rotateX(Math.PI/2);geo.own=true;const o=add(geo,mat(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e2483a'),dyn),rot=mix([p.rotation||[0,0,0],p.rotateTo||p.rotation||[0,0,0]],e),bob=Math.sin(u*Math.PI*2+pi*1.7)*.009,pop=1+.035*Math.sin(Math.PI*u);o.position.set(q[0],q[1],q[2]+bob);o.rotation.set(...rot);o.scale.set(v[0]*pop,v[1]*pop,v[2]*pop)}",
+  'animated cinematic 3D geometry'
 );
 replaceOnce(
   'const SR=48000,ac=new OfflineAudioContext(1,SR,SR),list=spec.shots.slice(0,8),voices=[];',
