@@ -35,11 +35,11 @@ if (sysStart >= 0 && sysEnd >= 0) {
     'Every shot must advance the exact action in the user prompt.',
     'Use a clear beginning, setup, multiple action beats, close-up details, visible cause-and-effect, a payoff, and a final result.',
     'Each shot needs one natural narration sentence of about 8-14 words and 3-5 relevant 3D props.',
-    'Use only box, ball, rod shapes, but combine them into recognizable layered objects, not random primitives.',
+    'Use only box, ball, rod, cylinder, cone and torus shapes. Combine them into recognisable layered objects, not random primitives.',
     'Make objects visibly travel, rotate, tilt, rise, fall, assemble, open, unfold, or transform as appropriate.',
     'Give moving props different from/to coordinates and meaningful rotation/rotateTo values.',
     'Keep objects within coordinates -0.5 to 0.5 and sizes 0.02 to 0.5.',
-    'Cameras: front, hands, near, side, top, party; vary camera angles and close-ups between adjacent shots.',
+    'Cameras: front, side, top, near, orbit, low, detail; vary camera angles, camera distance and close-ups between adjacent shots.',
     'Use contrasting coherent colours and consistent object identity across shots.',
     'No generic filler, no repeated static shot.',
     'The final shot must use cam party and party true.',
@@ -103,6 +103,57 @@ const tick=String.fromCharCode(96), dollar=String.fromCharCode(36);
 const oldCompletion = 'say('+tick+'Hugging Face AI created a scene with '+dollar+'{spec.shots.length} shots. The model ran locally in your browser. Press Render MP4.'+tick+')';
 const newCompletion = 'say('+tick+'Hugging Face AI created '+dollar+'{spec.shots.length} cinematic shots for a '+dollar+'{$("duration").value}-second video. Press Render MP4.'+tick+')';
 replaceOnce(oldCompletion,newCompletion,'completion status');
+
+
+replaceOnce("if (!p || !['box','ball','rod'].includes(p.shape)) return null;","if (!p || !['box','ball','rod','cylinder','cone','torus'].includes(p.shape)) return null;",'expanded 3D shape vocabulary');
+replaceOnce('return {shots};','return {shots,cinematic:true};','cinematic scene flag');
+replaceOnce("const allowedCameras = new Set(['front','hands','near','side','top','party']);","const allowedCameras = new Set(['front','hands','near','side','top','party','orbit','low','detail']);",'camera validation');
+replaceOnce(
+  'add(geo(AS.room),M(.85));const torso=add(geo(AS.torso),M(.85)),head=new THREE.Group(),faces={};',
+  'const legacyRoom=add(geo(AS.room),M(.85));const torso=add(geo(AS.torso),M(.85)),head=new THREE.Group(),faces={};',
+  'track legacy room'
+);
+replaceOnce(
+  'const std=o=>new THREE.MeshStandardMaterial(o);',
+  "const std=o=>new THREE.MeshStandardMaterial(o);\nconst studioFloor=add(new THREE.PlaneGeometry(2.8,2.8),std({color:'#111a2b',roughness:.92}));studioFloor.position.z=-.11;\nconst studioPlatform=add(new THREE.CylinderGeometry(.68,.72,.08,64),std({color:'#263a5c',metalness:.2,roughness:.42}));studioPlatform.rotation.x=Math.PI/2;studioPlatform.position.z=-.055;\nstudioFloor.visible=studioPlatform.visible=false;",
+  'cinematic studio set'
+);
+replaceOnce(
+  'add(new THREE.BoxGeometry(1.24,.74,.052),std({roughness:.55,map:tex(1024,1024,x=>{',
+  'const legacyTable=add(new THREE.BoxGeometry(1.24,.74,.052),std({roughness:.55,map:tex(1024,1024,x=>{',
+  'track legacy table'
+);
+replaceOnce('})).position.set(0,-.06,-.027);','}));legacyTable.position.set(0,-.06,-.027);','capture legacy table');
+replaceOnce(
+  'const CAM={front:[0,-1.14,.7,0,.2,.17,40],hands:[0,.43,.6,0,.02,0,46],near:[0,.43,.62,0,.075,0,54],side:[.47,-.56,.72,0,.01,.075,45],top:[0,.18,.62,0,-.09,0,51],crease:[.2,.35,.48,0,-.035,.01,43],party:[0,-1.24,.68,0,.25,.22,42]};',
+  "const CAM={front:[0,-1.42,.88,0,0,.16,39],hands:[0,-1.05,.65,0,0,.12,46],near:[0,-.9,.58,0,0,.12,49],side:[.95,-.82,.78,0,0,.15,42],top:[0,.02,1.45,0,0,0,50],crease:[.2,-.8,.5,0,0,.12,45],party:[0,-1.5,.9,0,0,.2,39],orbit:[.9,-1.2,.78,0,0,.14,40],low:[0,-1.4,.32,0,0,.16,41],detail:[-.28,-.78,.42,0,0,.12,47]};",
+  'cinematic camera presets'
+);
+replaceOnce(
+  'function draw(s,u,t){for(const o of dyn.children)if(o.geometry.own)o.geometry.dispose();dyn.clear();',
+  'function draw(s,u,t){for(const o of dyn.children){if(o.geometry.own)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()}dyn.clear();const cinematic=!!spec.cinematic;',
+  'cinematic render mode'
+);
+replaceOnce(
+  "const c=CAM[s.cam]||CAM.front,pov=['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u);\ncam.position.set(lerp(c[3],c[0],z),lerp(c[4],c[1],z),lerp(c[5],c[2],z));cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2);cam.updateProjectionMatrix();\nsun.position.set(pov?.35:-.45,pov?.2:-.5,.85);head.visible=torso.visible=!pov;",
+  "const c=CAM[s.cam]||CAM.front,pov=!cinematic&&['hands','near','top','crease'].includes(s.cam),z=1.06-.06*sm(u),drift=Math.sin(u*Math.PI*2)*.025;\ncam.position.set(lerp(c[3],c[0],z)+drift,lerp(c[4],c[1],z)+Math.cos(u*Math.PI)*.018,lerp(c[5],c[2],z)+Math.sin(u*Math.PI)*.012);cam.lookAt(c[3],c[4],c[5]);cam.fov=c[6]*(1+.07*Math.max(0,1-u*8)**2-.035*Math.sin(Math.PI*u));cam.updateProjectionMatrix();\nworld.background=lin(cinematic?'#10182b':'#c99c74');studioFloor.visible=studioPlatform.visible=cinematic;legacyRoom.visible=legacyTable.visible=!cinematic;head.visible=torso.visible=!pov&&!cinematic;",
+  'cinematic set and camera movement'
+);
+replaceOnce(
+  'const k=s.paper?key(s.paper,u):0,edge=bend(k);paper.visible=!!s.paper;paper.receiveShadow=!s.party;',
+  'const k=s.paper?key(s.paper,u):0,edge=bend(k);paper.visible=!!s.paper&&!cinematic;paper.receiveShadow=!s.party;',
+  'hide tutorial paper in cinematic scenes'
+);
+replaceOnce(
+  "for(const side of['L','R']){Object.values(hands[side]).forEach(o=>o.visible=false);const L=side=='L'?1:-1;",
+  "for(const side of['L','R']){Object.values(hands[side]).forEach(o=>o.visible=false);if(cinematic)continue;const L=side=='L'?1:-1;",
+  'hide tutorial hands in cinematic scenes'
+);
+replaceOnce(
+  "for(const p of(s.props||[]).slice(0,30)){const q=mix([p.from,p.to||p.from],sm(u)),v=p.size.map(Number),o=add(p.shape=='ball'?SG:p.shape=='rod'?CG:BG,mat(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e2483c'),dyn);o.position.set(...q);o.scale.set(...(p.shape=='box'?v:[v[0]/2,v[1]/2,p.shape=='ball'?v[2]/2:v[2]]))}",
+  "for(const [pi,p] of(s.props||[]).slice(0,16).entries()){const e=sm(u),q=mix([p.from,p.to||p.from],e),v=p.size.map(Number),geo=p.shape=='ball'?new THREE.SphereGeometry(.5,32,24):p.shape=='rod'||p.shape=='cylinder'?new THREE.CylinderGeometry(.5,.5,1,32):p.shape=='cone'?new THREE.ConeGeometry(.5,1,32):p.shape=='torus'?new THREE.TorusGeometry(.36,.12,16,40):new THREE.BoxGeometry(1,1,1);if(p.shape=='rod'||p.shape=='cylinder'||p.shape=='cone')geo.rotateX(Math.PI/2);geo.own=true;const o=add(geo,mat(/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#e2483a'),dyn),rot=mix([p.rotation||[0,0,0],p.rotateTo||p.rotation||[0,0,0]],e),bob=Math.sin(u*Math.PI*2+pi*1.7)*.009,pop=1+.035*Math.sin(Math.PI*u);o.position.set(q[0],q[1],q[2]+bob);o.rotation.set(...rot);o.scale.set(v[0]*pop,v[1]*pop,v[2]*pop)}",
+  'animated cinematic 3D geometry'
+);
 
 fs.writeFileSync(file, html, 'utf8');
 console.log('Applied cinematic shot planning, animated prop rotation/bounce, camera motion, and exact 15/30/45/60-second output.');
