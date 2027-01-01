@@ -84361,11 +84361,41 @@ let hfLoading = null;
 const allowedCameras = new Set(['front','hands','near','side','top','party']);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : 0));
 function extractJson(text) {
-  let t = String(text || '').replace(/<\|im_end\|>|<\|endoftext\|>/g, '').trim();
-  t = t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-  const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('The AI did not return a usable scene plan. Please try a more specific prompt.');
-  return JSON.parse(t.slice(a, b + 1));
+  // The small local model can append commentary or a second fragment after JSON.
+  // Scan balanced objects and accept the first valid scene object.
+  const t = String(text || '')
+    .replace(/<\\|im_end\\|>|<\\|endoftext\\|>/g, '')
+    .replace(/^\x60\x60\x60(?:json)?\\s*/i, '')
+    .replace(/\\s*\x60\x60\x60$/i, '')
+    .trim();
+  let lastError = null;
+  for (let start = 0; start < t.length; start++) {
+    if (t[start] !== '{') continue;
+    let depth = 0, inString = false, escaped = false;
+    for (let i = start; i < t.length; i++) {
+      const ch = t[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          try {
+            const value = JSON.parse(t.slice(start, i + 1));
+            if (value && Array.isArray(value.shots)) return value;
+          } catch (error) { lastError = error; }
+          break;
+        }
+      }
+    }
+  }
+  const detail = lastError && lastError.message ? ' (' + lastError.message + ')' : '';
+  throw new Error('The AI response did not contain a complete valid scene JSON object' + detail + '. Please select Write new scene again.');
 }
 function validateScene(raw) {
   if (!raw || !Array.isArray(raw.shots) || raw.shots.length < 3) throw new Error('The AI returned too few shots. Please try again.');
