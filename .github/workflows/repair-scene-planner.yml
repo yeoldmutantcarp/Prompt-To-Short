@@ -3,7 +3,7 @@ name: Repair AI Scene Planner
 on:
   push:
     paths:
-      - "scripts/apply-scene-planner-fix.cjs"
+      - "scripts/apply-storyboard-fallback.cjs"
 
 permissions:
   contents: write
@@ -21,8 +21,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Patch the scene planner
-        run: node scripts/apply-scene-planner-fix.cjs
+      - name: Patch storyboard fallback
+        run: node scripts/apply-storyboard-fallback.cjs
       - name: Commit repaired app
         run: |
           git config user.name "github-actions[bot]"
