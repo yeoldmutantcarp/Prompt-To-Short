@@ -120,3 +120,4 @@ if (html.includes('for(let t=0,i=0;t<T-.3;t+=.28,i++)')) throw new Error('Old be
 if (!html.includes('propMeshSets') || !html.includes('musicBus') || !html.includes('via')) throw new Error('Quality-upgrade verification failed.');
 fs.writeFileSync(file, html, 'utf8');
 console.log('Applied pooled 3D meshes, curved prop motion, smoother camera moves and balanced audio.');
+// Trigger the matching Pages repair workflow whenever this patch changes.
