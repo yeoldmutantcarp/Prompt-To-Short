@@ -118,6 +118,15 @@ html = html.slice(0, audioStart) + audioCode + html.slice(pcmMarker + 'const pcm
 
 if (html.includes('for(let t=0,i=0;t<T-.3;t+=.28,i++)')) throw new Error('Old beep soundtrack remains.');
 if (!html.includes('propMeshSets') || !html.includes('musicBus') || !html.includes('via')) throw new Error('Quality-upgrade verification failed.');
+const vm = require('node:vm');
+let checkedScripts = 0;
+for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
+  const attrs = match[1] || '';
+  if (/\\btype\\s*=\\s*[\"'](?:module|application\\/json)/i.test(attrs) || !match[2].trim()) continue;
+  new vm.Script(match[2], { filename: 'index-inline-' + checkedScripts + '.js' });
+  checkedScripts++;
+}
+if (checkedScripts < 2) throw new Error('Inline JavaScript syntax check did not find the app scripts.');
 fs.writeFileSync(file, html, 'utf8');
 console.log('Applied pooled 3D meshes, curved prop motion, smoother camera moves and balanced audio.');
 // Trigger the matching Pages repair workflow whenever this patch changes.
