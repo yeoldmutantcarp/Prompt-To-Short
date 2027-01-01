@@ -3,85 +3,9 @@ const path = require('node:path');
 const file = path.join(__dirname, '..', 'index.html');
 let html = fs.readFileSync(file, 'utf8');
 const start = html.indexOf('function extractJson(text) {');
-const end = html.indexOf('\nfunction validateScene', start);
+const end = html.indexOf('\\nfunction validateScene', start);
 if (start < 0 || end < 0) throw new Error('Could not locate extractJson() in index.html');
-
-const replacement = String.raw\`function extractJson(text) {
-  const source = String(text || '')
-    .replace(/<\\|im_end\\|>|<\\|endoftext\\|>/g, '')
-    .replace(/^\\x60\\x60\\x60(?:json)?\\s*/i, '')
-    .replace(/\\s*\\x60\\x60\\x60$/i, '')
-    .trim();
-
-  function closeIncompleteJson(input) {
-    const stack = [];
-    let quoted = false, escaped = false;
-    for (const ch of input) {
-      if (quoted) {
-        if (escaped) escaped = false;
-        else if (ch === '\\\\\\\\') escaped = true;
-        else if (ch === '"') quoted = false;
-      } else if (ch === '"') quoted = true;
-      else if (ch === '{' || ch === '[') stack.push(ch);
-      else if (ch === '}' || ch === ']') {
-        if (stack.length) stack.pop();
-      }
-    }
-    let out = input;
-    if (quoted) out += '"';
-    while (stack.length) out += stack.pop() === '{' ? '}' : ']';
-    return out;
-  }
-
-  function repairJson(input) {
-    let candidate = input;
-    for (let pass = 0; pass < 32; pass++) {
-      try { return JSON.parse(candidate); }
-      catch (error) {
-        const message = String(error && error.message || '');
-        const match = message.match(/position\\s+(\\d+)/i);
-        const pos = match ? Number(match[1]) : -1;
-        if (pos < 0 || pos > candidate.length) {
-          const completed = closeIncompleteJson(candidate);
-          if (completed !== candidate) { candidate = completed; continue; }
-          throw error;
-        }
-        if (/Expected ',' or ']' after array element/i.test(message) ||
-            /Expected ',' or '}' after property value/i.test(message)) {
-          candidate = candidate.slice(0, pos) + ',' + candidate.slice(pos);
-          continue;
-        }
-        if (/Expected property name or '}'/i.test(message)) {
-          const tail = candidate.slice(pos);
-          const key = tail.match(/^([A-Za-z_$][\\w$]*)\\s*:/);
-          if (key) {
-            candidate = candidate.slice(0, pos) + '"' + key[1] + '"' + tail.slice(key[1].length);
-            continue;
-          }
-        }
-        if (/Unexpected token/i.test(message) && candidate[pos] === ',') {
-          const next = candidate.slice(pos + 1).match(/^\\s*([}\\]])/);
-          if (next) { candidate = candidate.slice(0, pos) + candidate.slice(pos + 1); continue; }
-        }
-        throw error;
-      }
-    }
-    throw new Error('Could not safely repair the AI scene JSON.');
-  }
-
-  let lastError = null;
-  for (let start = 0; start < source.length; start++) {
-    if (source[start] !== '{') continue;
-    const tail = source.slice(start);
-    const completed = closeIncompleteJson(tail);
-    try {
-      const value = repairJson(completed);
-      if (value && Array.isArray(value.shots)) return value;
-    } catch (error) { lastError = error; }
-  }
-  const detail = lastError && lastError.message ? ' (' + lastError.message + ')' : '';
-  throw new Error('The AI response could not be repaired into a complete scene JSON object' + detail + '.');
-}\`;
+const replacement = "function extractJson(text) {\n  const source = String(text || '')\n    .replace(/<\\|im_end\\|>|<\\|endoftext\\|>/g, '')\n    .replace(/^\\x60\\x60\\x60(?:json)?\\s*/i, '')\n    .replace(/\\s*\\x60\\x60\\x60$/i, '')\n    .trim();\n\n  function candidateAt(start) {\n    let depth = 0, quoted = false, escaped = false;\n    for (let i = start; i < source.length; i++) {\n      const ch = source[i];\n      if (quoted) {\n        if (escaped) escaped = false;\n        else if (ch === '\\\\') escaped = true;\n        else if (ch === '\"') quoted = false;\n      } else if (ch === '\"') quoted = true;\n      else if (ch === '{' || ch === '[') depth++;\n      else if (ch === '}' || ch === ']') {\n        depth--;\n        if (depth === 0) return source.slice(start, i + 1);\n      }\n    }\n    let tail = source.slice(start), stack = [], inString = false, slash = false;\n    for (const ch of tail) {\n      if (inString) {\n        if (slash) slash = false;\n        else if (ch === '\\\\') slash = true;\n        else if (ch === '\"') inString = false;\n      } else if (ch === '\"') inString = true;\n      else if (ch === '{' || ch === '[') stack.push(ch);\n      else if (ch === '}' || ch === ']') { if (stack.length) stack.pop(); }\n    }\n    if (inString) tail += '\"';\n    while (stack.length) tail += stack.pop() === '{' ? '}' : ']';\n    return tail;\n  }\n\n  function repairJson(input) {\n    let candidate = input;\n    for (let pass = 0; pass < 32; pass++) {\n      try { return JSON.parse(candidate); }\n      catch (error) {\n        const message = String(error && error.message || '');\n        const match = message.match(/position\\s+(\\d+)/i);\n        const pos = match ? Number(match[1]) : -1;\n        if (pos < 0 || pos > candidate.length) throw error;\n        if (/Expected ',' or ']' after array element/i.test(message) ||\n            /Expected ',' or '}' after property value/i.test(message) ||\n            /Unexpected token [^,].*JSON at position/i.test(message) &&\n              /[\\]\\}0-9\"]/.test(candidate[pos - 1] || '') &&\n              /[\"{\\[0-9-]/.test(candidate[pos] || '')) {\n          candidate = candidate.slice(0, pos) + ',' + candidate.slice(pos);\n          continue;\n        }\n        if (/Expected property name or '}'/i.test(message)) {\n          const tail = candidate.slice(pos);\n          const key = tail.match(/^([A-Za-z_$][\\w$]*)\\s*:/);\n          if (key) {\n            candidate = candidate.slice(0, pos) + '\"' + key[1] + '\"' + tail.slice(key[1].length);\n            continue;\n          }\n        }\n        if (candidate[pos] === ',') {\n          const next = candidate.slice(pos + 1).match(/^\\s*([}\\]])/);\n          if (next) { candidate = candidate.slice(0, pos) + candidate.slice(pos + 1); continue; }\n        }\n        throw error;\n      }\n    }\n    throw new Error('Could not safely repair the AI scene JSON.');\n  }\n\n  let lastError = null;\n  for (let start = 0; start < source.length; start++) {\n    if (source[start] !== '{' || !/\"shots\"\\s*:/.test(source.slice(start, start + 80))) continue;\n    try {\n      const value = repairJson(candidateAt(start));\n      if (value && Array.isArray(value.shots)) return value;\n    } catch (error) { lastError = error; }\n  }\n  const detail = lastError && lastError.message ? ' (' + lastError.message + ')' : '';\n  throw new Error('The AI response could not be repaired into a complete scene JSON object' + detail + '.');\n}";
 html = html.slice(0, start) + replacement + html.slice(end);
 fs.writeFileSync(file, html, 'utf8');
 console.log('Installed tolerant scene JSON parsing with safe comma and truncation repair.');
