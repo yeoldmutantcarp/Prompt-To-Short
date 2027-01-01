@@ -14,9 +14,9 @@ const replacement = String.raw`function extractJson(text) {
   // The small local model can append commentary or a second fragment after JSON.
   // Scan balanced objects and accept the first valid scene object.
   const t = String(text || '')
-    .replace(/<\\|im_end\\|>|<\\|endoftext\\|>/g, '')
-    .replace(/^\x60\x60\x60(?:json)?\\s*/i, '')
-    .replace(/\\s*\x60\x60\x60$/i, '')
+    .replace(/<\|im_end\|>|<\|endoftext\|>/g, '')
+    .replace(/^\x60\x60\x60(?:json)?\s*/i, '')
+    .replace(/\s*\x60\x60\x60$/i, '')
     .trim();
   let lastError = null;
   for (let start = 0; start < t.length; start++) {
@@ -26,7 +26,7 @@ const replacement = String.raw`function extractJson(text) {
       const ch = t[i];
       if (inString) {
         if (escaped) escaped = false;
-        else if (ch === '\\\\') escaped = true;
+        else if (ch === '\\') escaped = true;
         else if (ch === '"') inString = false;
         continue;
       }
