@@ -17,3 +17,15 @@ Turn a text idea into a narrated vertical 3D Short. The scene planner uses a Hug
 - MP4 rendering uses browser WebCodecs and the included MP4 muxer. Use a current Chrome or Edge browser.
 - The included Python renderer is a separate, more demanding option. Its dependencies and command are shown in the app.
 - Browser-side inference is local after model files have downloaded. Performance depends on the device and browser.
+
+## Windows desktop EXE
+
+A Windows desktop build is produced by the **Build Windows EXE** GitHub Actions workflow.
+
+1. Open the repository's **Actions** tab.
+2. Select **Build Windows EXE**.
+3. Open the latest successful run.
+4. Under **Artifacts**, download **Prompt-To-Short-Windows** and extract the ZIP.
+5. Run the portable EXE, or use the installer EXE.
+
+The build is made on GitHub Actions, so Node.js does not need to be installed on your PC. The desktop app still downloads the Hugging Face model on first use and needs an internet connection for that download. Packaging the app does not itself fix a missing AI inference backend; the build must be tested on the target PC.
