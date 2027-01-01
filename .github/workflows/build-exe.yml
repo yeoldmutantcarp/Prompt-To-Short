@@ -25,6 +25,7 @@ jobs:
       - name: Repair AI scene JSON parsing
         shell: pwsh
         run: |
+          node scripts/apply-cinematic-upgrade.cjs
           node scripts/optimize-render.cjs
           node scripts/repair-scene-json.cjs
           git config user.name "github-actions[bot]"
