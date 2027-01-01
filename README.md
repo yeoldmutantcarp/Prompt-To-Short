@@ -26,3 +26,7 @@ The EXE is built on GitHub Actions, so Node.js does not need to be installed on 
 - The included Python renderer is a separate, more demanding option. Its dependencies and command are shown in the app.
 - Browser-side inference is local after model files have downloaded. Performance depends on the device and browser.
 - **Important:** packaging the app as an EXE does not automatically fix a missing WebGPU/WASM inference backend. The desktop build still needs to be tested on the target PC and downloads the Hugging Face model on first use.
+
+
+### App icon
+The generated Prompt To Short logo is included as `assets/icon.ico` and `favicon.ico`. Windows EXE, app window/taskbar, installer, desktop shortcut, and Start Menu shortcut branding use the same icon.
