@@ -120,9 +120,9 @@ if (html.includes('for(let t=0,i=0;t<T-.3;t+=.28,i++)')) throw new Error('Old be
 if (!html.includes('propMeshSets') || !html.includes('musicBus') || !html.includes('via')) throw new Error('Quality-upgrade verification failed.');
 const vm = require('node:vm');
 let checkedScripts = 0;
-for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
+for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
   const attrs = match[1] || '';
-  if (/\\btype\\s*=\\s*[\"'](?:module|application\\/json)/i.test(attrs) || !match[2].trim()) continue;
+  if (/\btype\s*=\s*[\"'](?:module|application\/json)/i.test(attrs) || !match[2].trim()) continue;
   new vm.Script(match[2], { filename: 'index-inline-' + checkedScripts + '.js' });
   checkedScripts++;
 }
