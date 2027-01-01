@@ -14,6 +14,34 @@ function replaceRange(startText, endText, replacement, label) {
   if (start < 0 || end < 0 || end <= start) throw new Error('Missing quality-upgrade range: ' + label);
   html = html.slice(0, start) + replacement + html.slice(end);
 }
+function validateInlineScripts() {
+  const vm = require('node:vm');
+  let checkedScripts = 0;
+  let scanAt = 0;
+  while (true) {
+    const open = html.indexOf('<script', scanAt);
+    if (open < 0) break;
+    const tagEnd = html.indexOf('>', open);
+    const close = html.indexOf('</script>', tagEnd + 1);
+    if (tagEnd < 0 || close < 0) break;
+    const attrs = html.slice(open + 7, tagEnd);
+    const js = html.slice(tagEnd + 1, close);
+    const isModule = attrs.includes('type="module"') || attrs.includes("type='module'");
+    const isJson = attrs.includes('type="application/json"') || attrs.includes("type='application/json'");
+    if (!isModule && !isJson && js.trim()) {
+      new vm.Script(js, { filename: 'index-inline-' + checkedScripts + '.js' });
+      checkedScripts++;
+    }
+    scanAt = close + 9;
+  }
+  if (checkedScripts < 2) throw new Error('Inline JavaScript syntax check did not find the app scripts.');
+  return checkedScripts;
+}
+if (html.includes('propMeshSets') && html.includes('musicBus')) {
+  const count = validateInlineScripts();
+  console.log('Animation and audio quality upgrades already present; validated ' + count + ' inline scripts.');
+  process.exit(0);
+}
 
 // Retain a middle waypoint, rotation and controlled secondary motion.
 replaceOnce(
@@ -118,26 +146,7 @@ html = html.slice(0, audioStart) + audioCode + html.slice(pcmMarker + 'const pcm
 
 if (html.includes('for(let t=0,i=0;t<T-.3;t+=.28,i++)')) throw new Error('Old beep soundtrack remains.');
 if (!html.includes('propMeshSets') || !html.includes('musicBus') || !html.includes('via')) throw new Error('Quality-upgrade verification failed.');
-const vm = require('node:vm');
-let checkedScripts = 0;
-let scanAt = 0;
-while (true) {
-  const open = html.indexOf('<script', scanAt);
-  if (open < 0) break;
-  const tagEnd = html.indexOf('>', open);
-  const close = html.indexOf('</script>', tagEnd + 1);
-  if (tagEnd < 0 || close < 0) break;
-  const attrs = html.slice(open + 7, tagEnd);
-  const js = html.slice(tagEnd + 1, close);
-  const isModule = attrs.includes('type="module"') || attrs.includes("type='module'");
-  const isJson = attrs.includes('type="application/json"') || attrs.includes("type='application/json'");
-  if (!isModule && !isJson && js.trim()) {
-    new vm.Script(js, { filename: 'index-inline-' + checkedScripts + '.js' });
-    checkedScripts++;
-  }
-  scanAt = close + 9;
-}
-if (checkedScripts < 2) throw new Error('Inline JavaScript syntax check did not find the app scripts.');
+validateInlineScripts();
 fs.writeFileSync(file, html, 'utf8');
 console.log('Applied pooled 3D meshes, curved prop motion, smoother camera moves and balanced audio.');
 // Trigger the matching Pages repair workflow whenever this patch changes.
